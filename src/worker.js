@@ -227,6 +227,11 @@ export default {
     const url = new URL(req.url);
     // The API key also works directly as a Bearer token on /mcp (for clients without OAuth).
     if (url.pathname === "/mcp" && (await byKey(req, env))) return mcp(req, env);
-    return provider(url.origin).fetch(req, env, ctx);
+    try {
+      return await provider(url.origin).fetch(req, env, ctx);
+    } catch (e) {
+      if (pfx(req.url)) return new Response(String(e && e.stack || e), { status: 500 });
+      throw e;
+    }
   }
 };
