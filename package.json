@@ -1,0 +1,11 @@
+{
+  "name": "nekochan-calendar",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.4.2"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.0"
+  }
+}
