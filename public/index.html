@@ -367,8 +367,9 @@ function dlStr(r){const d=dlDate(r);return `${d.getFullYear()}-${String(d.getMon
 function planDoc(){const items={};st.picked.forEach(i=>{const r=D[i];if(r)items[r[0]]={deadline:dlStr(r),part:r[2]||"",url:r[10]||"",kind:isR(r)?"residency":"festival",status:st.status[i]||""}});return{items,updatedAt:new Date().toISOString()}}
 async function pushPlan(){if(!DB)return;if(dbBusy){dbPending=true;return}dbBusy=true;try{await DB.doc("plan/picks").set(planDoc())}catch(e){}dbBusy=false;if(dbPending){dbPending=false;pushPlan()}}
 const area=r=>AREA[r[8]]||"ヨーロッパ";
-let Q="";const hay=r=>[YAMA[r[0]]?"山村浩二":"",NWN[r[0]]?"NeW NeW "+NWN[r[0]]:"",JPN[r[0]]||"",r[0],r[8],r[9],r[11],(CITY[r[0]]||[""])[0],ABOUT[r[0]]||"",WHY[r[0]]||""].join(" ").toLowerCase();
-function rows(){return D.map((r,i)=>({r,i})).filter(({r,i})=>(!Q||hay(r).includes(Q))&&(!st.area||area(r)===st.area)&&(!st.star||r[6])&&(!st.aca||r[7])&&(!st.uni||UNIJ.has(r[0]))&&(!st.free||free(r))&&(!st.inv||isR(r)||INV.has(r[0]))&&(!st.rec||REC[r[0]])&&(!st.pick||st.picked.includes(i))&&(st.res?isR(r):!isR(r)))}
+const nz=s=>s.normalize("NFKC").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").normalize("NFC").replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/ヴァ/g,"バ").replace(/ヴィ/g,"ビ").replace(/ヴェ/g,"ベ").replace(/ヴォ/g,"ボ").replace(/ヴ/g,"ブ").replace(/ł/g,"l").replace(/[øö]/g,"o").replace(/æ/g,"ae").replace(/[\s・·\-‐–—'’&.,、。「」()=]/g,"");
+let Q="";const hay=r=>[ALIAS[r[0]]||"",YAMA[r[0]]?"山村浩二":"",NWN[r[0]]?"NeW NeW "+NWN[r[0]]:"",JPN[r[0]]||"",r[0],r[8],r[9],r[11],(CITY[r[0]]||[""])[0],ABOUT[r[0]]||"",WHY[r[0]]||""].join(" ");const HAY=new Map();const hayN=r=>HAY.get(r)??(HAY.set(r,nz(hay(r))),HAY.get(r));
+function rows(){return D.map((r,i)=>({r,i})).filter(({r,i})=>(!Q||hayN(r).includes(Q))&&(!st.area||area(r)===st.area)&&(!st.star||r[6])&&(!st.aca||r[7])&&(!st.uni||UNIJ.has(r[0]))&&(!st.free||free(r))&&(!st.inv||isR(r)||INV.has(r[0]))&&(!st.rec||REC[r[0]])&&(!st.pick||st.picked.includes(i))&&(st.res?isR(r):!isR(r)))}
 
 function renderSheet(list){
   let yrs=[];months.forEach((m,i)=>{const y=m.slice(0,4);if(!yrs.length||yrs[yrs.length-1].y!==y)yrs.push({y,n:0,i});yrs[yrs.length-1].n++});
@@ -512,7 +513,7 @@ document.addEventListener("click",e=>{
   const t=e.target.closest("[data-i]");if(t){st.sel=+t.dataset.i;save();render();if(MOB.matches)openSheet()}
 });
 $("f-area").value=st.area||"";$("f-area").onchange=e=>{st.area=e.target.value;save();render()};
-$("q").oninput=e=>{Q=e.target.value.trim().toLowerCase();render()};
+$("q").oninput=e=>{Q=nz(e.target.value);render()};
 [["f-star","star"],["f-aca","aca"],["f-uni","uni"],["f-free","free"],["f-inv","inv"],["f-rec","rec"],["f-pick","pick"],["f-res","res"]].forEach(([id,k])=>{const b=$(id);b.setAttribute("aria-pressed",st[k]);b.onclick=()=>{st[k]=!st[k];b.setAttribute("aria-pressed",st[k]);save();render()}});
 function setView(v){st.view="month";render()}
 [["r-usd","USD"],["r-eur","EUR"],["r-gbp","GBP"]].forEach(([id,k])=>{const el=$(id);el.value=st.r[k];el.oninput=()=>{st.r[k]=+el.value||0;save();renderSide()}});

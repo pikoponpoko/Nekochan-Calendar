@@ -2,7 +2,7 @@
 import { loadData, loadPriv, saveData, undoLast } from "./data.js";
 
 const COLS = ["name", "deadline", "deadline_part", "festival_month", "fee_text", "fee", "star", "academy", "country", "memo", "url", "entry"];
-const DICT = { city: "CITY", about: "ABOUT", sns: "SNS", jpn: "JPN", prize: "PRIZE", recommend: "REC", newnew: "NWN", yamamura: "YAMA", why: "WHY", hospitality: "HOSP", fee_tiers: "TIER", premiere: "PREM", materials: "NEED", family: "FAM" };
+const DICT = { aliases: "ALIAS", city: "CITY", about: "ABOUT", sns: "SNS", jpn: "JPN", prize: "PRIZE", recommend: "REC", newnew: "NWN", yamamura: "YAMA", why: "WHY", hospitality: "HOSP", fee_tiers: "TIER", premiere: "PREM", materials: "NEED", family: "FAM" };
 const FLAGS = { unijapan: "UNIJ", invited: "INV", major: "MAJOR", residency: "RES" };
 const PRIV = { history: "HIST", why_private: "WHY" };
 const SCENES = ["city", "desert", "lake", "mountain", "river", "sea", "snow"];
@@ -24,6 +24,7 @@ const FIELDS = {
   memo: S("備考（応募条件など）"),
   url: S("公式サイトのURL"),
   entry: S("応募方法（例「公式サイトから」）。空文字可"),
+  aliases: NUL(S("検索用の別表記（英語名・カタカナ読みなど、空白区切り）。新しい映画祭には必ず入れる")),
   city: NUL({ type: "array", description: "[都市名, 背景]。背景は " + SCENES.join("/"), prefixItems: [{ type: "string" }, { type: "string", enum: SCENES }], minItems: 2, maxItems: 2 }),
   about: NUL(S("映画祭の紹介文")),
   sns: NUL({ type: "object", description: "SNSのURL。キーは x/instagram/facebook/youtube/vimeo/bluesky/tiktok/linkedin", additionalProperties: { type: "string" } }),
