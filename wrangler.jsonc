@@ -4,7 +4,7 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["global_fetch_strictly_public"],
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/", "/index.html", "/api/*", "/mcp", "/authorize", "/oauth/*", "/.well-known/*"] },
-  "kv_namespaces": [{ "binding": "SYNC" }, { "binding": "OAUTH_KV" }],
+  "kv_namespaces": [{ "binding": "SYNC", "id": "64ea9cafa58e48a48c4c82eba57320a6" }, { "binding": "OAUTH_KV", "id": "f82c88ea29364d96be1c2327fea152f8" }],
   // SHA-256 of the owner password and of the API key (the values themselves are not in the repo).
   "vars": {
     "PASS_HASH": "ddee34568b90b409cc30779d06740474f3479e7485deab453c4f8a7005068070",
