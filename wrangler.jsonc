@@ -10,5 +10,12 @@
     "PASS_HASH": "ddee34568b90b409cc30779d06740474f3479e7485deab453c4f8a7005068070",
     "KEY_HASH": "71f63e8864589c6d1ada6064ccb48916e2e7e6160818afc61225eecf7ef29227"
   },
-  "previews": {}
+  // Previews do not inherit bindings or vars.
+  "previews": {
+    "kv_namespaces": [{ "binding": "SYNC", "id": "64ea9cafa58e48a48c4c82eba57320a6" }, { "binding": "OAUTH_KV", "id": "f82c88ea29364d96be1c2327fea152f8" }],
+    "vars": {
+      "PASS_HASH": "ddee34568b90b409cc30779d06740474f3479e7485deab453c4f8a7005068070",
+      "KEY_HASH": "71f63e8864589c6d1ada6064ccb48916e2e7e6160818afc61225eecf7ef29227"
+    }
+  }
 }
