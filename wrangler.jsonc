@@ -2,7 +2,20 @@
   "name": "nekochan-calendar",
   "main": "src/worker.js",
   "compatibility_date": "2026-11-01",
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "kv_namespaces": [{ "binding": "SYNC" }],
-  "previews": {}
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/", "/index.html", "/api/*", "/mcp", "/authorize", "/oauth/*", "/.well-known/*"] },
+  "kv_namespaces": [{ "binding": "SYNC", "id": "64ea9cafa58e48a48c4c82eba57320a6" }, { "binding": "OAUTH_KV", "id": "f82c88ea29364d96be1c2327fea152f8" }],
+  // SHA-256 of the owner password and of the API key (the values themselves are not in the repo).
+  "vars": {
+    "PASS_HASH": "6b5482cf3dc16e1f38f0d6732f8ad5a9b48387766988f4eec5b9c46df10b6e58",
+    "KEY_HASH": "71f63e8864589c6d1ada6064ccb48916e2e7e6160818afc61225eecf7ef29227"
+  },
+  // Previews do not inherit bindings or vars.
+  "previews": {
+    "kv_namespaces": [{ "binding": "SYNC", "id": "64ea9cafa58e48a48c4c82eba57320a6" }, { "binding": "OAUTH_KV", "id": "f82c88ea29364d96be1c2327fea152f8" }],
+    "vars": {
+      "PASS_HASH": "6b5482cf3dc16e1f38f0d6732f8ad5a9b48387766988f4eec5b9c46df10b6e58",
+      "KEY_HASH": "71f63e8864589c6d1ada6064ccb48916e2e7e6160818afc61225eecf7ef29227"
+    }
+  }
 }
