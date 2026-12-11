@@ -48,7 +48,8 @@ export async function isOwner(req, env) {
   return eq(await sign(env, pfx(req.url), "own:" + m[1]), m[2]);
 }
 const bearer = req => (req.headers.get("authorization") || "").match(/^Bearer\s+(\S+)$/i)?.[1];
-const byKey = async (req, env) => { const b = bearer(req); return !!b && checkKey(env, b); };
+// Scheduled tasks send the owner password as a Bearer token (stored as a network secret on their environment).
+const byKey = async (req, env) => { const b = bearer(req); return !!b && ((await checkKey(env, b)) || (await checkPass(env, b))); };
 
 // ---------- plan sync (same protocol as /api/sync) ----------
 async function syncStore(req, env, key) {
