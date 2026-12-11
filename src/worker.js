@@ -6,7 +6,7 @@ import { loadData, loadPriv } from "./data.js";
 import { TOOLS, callTool } from "./tools.js";
 import { getCfg, putCfg, getState, dropboxAuthUrl, dropboxFinish, runCheck } from "./hook.js";
 
-const PROD_HOST = "nekochan-calendar.pikoponpoko.workers.dev";
+const PROD_HOSTS = new Set(["nekochan-calendar.pikoponpoko.workers.dev", "calendar.pikopon.net"]);
 const SYNC_KEY = /^[0-9a-f]{64}$/;
 const DAY = 86400;
 const json = (b, s = 200, h = {}) => new Response(JSON.stringify(b), { status: s, headers: { "content-type": "application/json", "cache-control": "no-store", ...h } });
@@ -15,7 +15,7 @@ const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")
 const sha256 = async s => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // Preview versions share KV with production, so everything they write is kept apart.
-export const pfx = url => (new URL(url).host === PROD_HOST ? "" : "pv:");
+export const pfx = url => (PROD_HOSTS.has(new URL(url).host) ? "" : "pv:");
 
 const SETS = new Set(["UNIJ", "INV", "MAJOR", "RES"]);
 const js = v => JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
