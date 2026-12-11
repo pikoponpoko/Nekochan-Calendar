@@ -4,6 +4,7 @@
 import { OAuthProvider, AuthorizationError, CimdFetchError } from "@cloudflare/workers-oauth-provider";
 import { loadData, loadPriv } from "./data.js";
 import { TOOLS, callTool } from "./tools.js";
+import { getCfg, putCfg, getState, dropboxAuthUrl, dropboxFinish, runCheck } from "./hook.js";
 
 const PROD_HOST = "nekochan-calendar.pikoponpoko.workers.dev";
 const SYNC_KEY = /^[0-9a-f]{64}$/;
@@ -186,9 +187,12 @@ async function app(req, env, ctx) {
     if (!(await isOwner(req, env)) && !(await byKey(req, env))) return json({ error: "unauthorized" }, 401);
     if (path === "/api/me/plan") return syncStore(req, env, p + "cal:plan");
     if (path === "/api/me/gcal") return syncStore(req, env, p + "cal:gcal");
+    if (path === "/api/me/hook" && req.method === "POST") return hookApi(req, env, p);
     if (path === "/api/me/data" && req.method === "GET") return json({ data: await loadData(env, p), priv: await loadPriv(env, p), log: (await env.SYNC.get(p + "cal:log", "json")) || [] });
     return json({ error: "not found" }, 404);
   }
+
+  if (path === "/sync") return (await isOwner(req, env)) ? syncPage(env, p) : Response.redirect(new URL("/", url), 302);
 
   if (path === "/" || path === "/index.html") {
     const res = await env.ASSETS.fetch(new Request(new URL("/", url)));
@@ -199,6 +203,51 @@ async function app(req, env, ctx) {
     return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", vary: "Cookie" } });
   }
   return env.ASSETS.fetch(req);
+}
+
+// ---------- 自動同期 settings (owner only) ----------
+async function hookApi(req, env, p) {
+  let a = {};
+  try { a = await req.json() } catch (e) {}
+  try {
+    if (a.action === "dropbox-url") return json({ url: await dropboxAuthUrl(env, p) });
+    if (a.action === "dropbox-code") { await dropboxFinish(env, p, String(a.code || "")); return json({ ok: true }); }
+    if (a.action === "routine") {
+      const m = String(a.url || "").trim().match(/^https:\/\/api\.anthropic\.com\/v1\/claude_code\/routines\/trig_[A-Za-z0-9]+\/fire$/);
+      const token = String(a.token || "").trim();
+      if (!m || !/^sk-ant-oat01-\S+$/.test(token)) return json({ error: "URL かトークンの形式が違います" }, 400);
+      const cfg = await getCfg(env, p);
+      cfg.routine = { url: m[0], token };
+      await putCfg(env, p, cfg);
+      return json({ ok: true });
+    }
+    if (a.action === "check") return json(await runCheck(env, p, { dry: !!a.dry }));
+    return json({ error: "action" }, 400);
+  } catch (e) { return json({ error: String(e.message || e) }, 400) }
+}
+const fmt = t => t ? new Date(t + 9 * 3600e3).toISOString().slice(5, 16).replace("-", "/").replace("T", " ") : "—";
+async function syncPage(env, p) {
+  const cfg = await getCfg(env, p), st = await getState(env, p);
+  const last = st.last, fire = st.lastFire;
+  const html = `<style>body{place-items:start center;padding:24px 0}main{width:min(420px,92vw);display:grid;gap:14px}section{display:grid;gap:6px}h2{font-size:13px;margin:0;display:flex;justify-content:space-between}h2 span{font-weight:400;color:#555}.row input{flex:1;min-width:0}.row button{flex:none}input,button{padding:5px 10px}pre{margin:0;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;user-select:text;-webkit-user-select:text;max-height:40vh;overflow:auto}a{color:inherit}</style>
+<main><h1><a href="/">←</a> 自動同期</h1>
+<section><h2>Dropbox（Atode）<span>${cfg.dbx ? "接続済み" : "未接続"}</span></h2>
+<div class="row"><button class="no" id="dbGo">Dropboxで許可</button><input id="dbCode" placeholder="表示されたコード"><button id="dbSave">接続</button></div></section>
+<section><h2>Claude ルーティン<span>${cfg.routine ? "設定済み" : "未設定"}</span></h2>
+<input id="rtUrl" placeholder="https://api.anthropic.com/v1/claude_code/routines/…/fire" value="${esc(cfg.routine?.url || "")}">
+<div class="row"><input id="rtTok" type="password" placeholder="${cfg.routine ? "トークン（変更するときだけ）" : "トークン sk-ant-oat01-…"}"><button id="rtSave">保存</button></div></section>
+<section><h2>確認<span>最終 ${fmt(last?.at)}${last?.error ? "・エラー" : ""} / 起動 ${fmt(fire?.at)}</span></h2>
+<div class="row"><button class="no" id="ckDry">変更を表示</button><button id="ckRun">今すぐ確認</button></div><p id="msg"></p><pre id="out">${esc(last?.error || "")}</pre></section></main>
+<script>
+const $=id=>document.getElementById(id),api=b=>fetch("/api/me/hook",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j});
+const say=(m,e)=>{$("msg").textContent=m;$("msg").className=e?"err":""};
+$("dbGo").onclick=async()=>{const w=window.open("","_blank");try{w.location=(await api({action:"dropbox-url"})).url}catch(e){w.close();say(e.message,1)}};
+$("dbSave").onclick=async()=>{try{await api({action:"dropbox-code",code:$("dbCode").value});location.reload()}catch(e){say(e.message,1)}};
+$("rtSave").onclick=async()=>{try{await api({action:"routine",url:$("rtUrl").value,token:$("rtTok").value});location.reload()}catch(e){say(e.message,1)}};
+const ck=async dry=>{say("確認中…");try{const r=await api({action:"check",dry});say(dry?"Atode "+r.clips+"件・カレンダー "+r.ops+"件":r.fired?"ルーティンを起動しました":"変更なし",!!r.error);$("out").textContent=[r.error,r.text,r.session].filter(Boolean).join("\\n\\n")}catch(e){say(e.message,1)}};
+$("ckDry").onclick=()=>ck(true);$("ckRun").onclick=()=>ck(false);
+</script>`;
+  return page("自動同期", html);
 }
 
 const providers = new Map();
@@ -224,6 +273,9 @@ function provider(origin) {
 }
 
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runCheck(env, ""));
+  },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     // The API key also works directly as a Bearer token on /mcp (for clients without OAuth).

@@ -170,6 +170,8 @@ details.lost .li{opacity:.5}
 .syn button.pri{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .syn .who{flex:1;font-size:12px}
 .syn button.ic{width:26px;padding:0;display:grid;place-items:center}.syn button.ic svg{width:14px;height:14px}
+.syn a.ic{height:26px;width:26px;flex:none;border:1px solid var(--rule);border-radius:4px;display:grid;place-items:center;color:inherit}
+.syn a.ic svg{width:14px;height:14px}
 .code{font-family:var(--num);font-size:15px;font-weight:600;letter-spacing:.06em;-webkit-user-select:all;user-select:all;flex:1}
 .ev+.eh{margin-top:4px;border-top:1px solid var(--rule2);padding-top:6px}
 
@@ -352,7 +354,7 @@ async function pull(){if(!st.code&&!OWNER)return;try{const res=await fetch(await
 function newCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",v=crypto.getRandomValues(new Uint8Array(16));return [...v].map(x=>A[x%32]).join("").match(/.{4}/g).join("-")}
 let loginOpen=false;
 function renderSync(){const el=$("sync");if(!el)return;$("syncN").textContent=st.code||OWNER?syncMsg:"";
-  if(OWNER){el.innerHTML=`<div class="syn"><span class="who">オーナーとしてログイン中</span><button id="syOut" title="この端末からログアウト">ログアウト</button></div>`;$("syOut").onclick=async()=>{try{await fetch("/api/logout",{method:"POST"})}catch(e){}location.reload()};return}
+  if(OWNER){el.innerHTML=`<div class="syn"><span class="who">オーナーとしてログイン中</span><a class="ic" href="/sync" title="自動同期" aria-label="自動同期"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6.5A5 5 0 0 0 3.6 5M3 9.5A5 5 0 0 0 12.4 11"/><path d="M3.5 2.5V5H6M12.5 13.5V11H10"/></svg></a><button id="syOut" title="この端末からログアウト">ログアウト</button></div>`;$("syOut").onclick=async()=>{try{await fetch("/api/logout",{method:"POST"})}catch(e){}location.reload()};return}
   if(loginOpen){el.innerHTML=`<form class="syn" id="lgForm"><input id="lgIn" type="password" placeholder="パスワード" aria-label="パスワード" autocomplete="current-password"><button type="submit" class="pri">ログイン</button><button type="button" class="ic" id="lgX" title="閉じる" aria-label="閉じる"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></form>`;
     $("lgIn").focus();$("lgX").onclick=()=>{loginOpen=false;syncMsg="";renderSync()};
     $("lgForm").onsubmit=async e=>{e.preventDefault();try{const r=await fetch("/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({pass:$("lgIn").value})});if(r.ok){delete st.code;st.t=0;save();location.reload();return}syncMsg="パスワードが違います"}catch(e){syncMsg="接続できません"}$("syncN").textContent=syncMsg};return}
